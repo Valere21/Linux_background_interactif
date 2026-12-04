@@ -6,10 +6,11 @@ Item {
     property bool animationsEnabled: true
     readonly property real hierarchyOffset: hierarchyImage.x
     readonly property real commandsOffset: commandsImage.x
-    readonly property real hierarchyPaintedWidth: hierarchyImage.paintedWidth
-    readonly property real hierarchyPaintedHeight: hierarchyImage.paintedHeight
-    readonly property real commandsPaintedWidth: commandsImage.paintedWidth
-    readonly property real commandsPaintedHeight: commandsImage.paintedHeight
+    readonly property rect paintedRect: {
+        const image = deck.page === 0 ? hierarchyImage : commandsImage
+        return Qt.rect((deck.width - image.paintedWidth) / 2, (deck.height - image.paintedHeight) / 2,
+                       image.paintedWidth, image.paintedHeight)
+    }
     clip: true
 
     Image {
@@ -19,7 +20,6 @@ Item {
         opacity: deck.page === 0 ? 1 : 0
         source: "../images/Hierarchie-Linux.png"
         fillMode: Image.PreserveAspectFit
-        verticalAlignment: Image.AlignBottom
         smooth: true
         Behavior on x { enabled: deck.animationsEnabled; NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
         Behavior on opacity { enabled: deck.animationsEnabled; NumberAnimation { duration: 280 } }
@@ -31,7 +31,6 @@ Item {
         opacity: deck.page === 1 ? 1 : 0
         source: "../images/Commandes.png"
         fillMode: Image.PreserveAspectFit
-        verticalAlignment: Image.AlignBottom
         smooth: true
         Behavior on x { enabled: deck.animationsEnabled; NumberAnimation { duration: 280; easing.type: Easing.InOutCubic } }
         Behavior on opacity { enabled: deck.animationsEnabled; NumberAnimation { duration: 280 } }

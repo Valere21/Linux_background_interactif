@@ -22,6 +22,7 @@ TestCase {
             Loader {
                 id: loader
                 anchors.fill: parent
+                property rect availableScreenRect
                 source: "../plugin/contents/ui/main.qml"
             }
             Controls.Button {
@@ -68,6 +69,69 @@ TestCase {
             if (child.entry && child.close) return child
         }
         fail("No hotspot found")
+    }
+    function test_wallpaper_layout_data() {
+        return [
+            { tag: "bottom panel", width: 1920, height: 1080, area: Qt.rect(0, 0, 1920, 1034) },
+            { tag: "left panel", width: 1280, height: 1024, area: Qt.rect(48, 0, 1232, 1024) },
+            { tag: "ultrawide", width: 3440, height: 1440, area: Qt.rect(0, 0, 3440, 1440) },
+            { tag: "portrait with top and right panels", width: 1080, height: 1920, area: Qt.rect(0, 90, 1000, 1830) }
+        ]
+    }
+    function verifyLayout(item, area) {
+        const layer = findChild(item, "imageCanvas")
+        const scale = Math.min(area.width / 1672, area.height / 941)
+        fuzzyCompare(layer.width, 1672 * scale, 0.01)
+        fuzzyCompare(layer.height, 941 * scale, 0.01)
+        fuzzyCompare(layer.x, item.x + area.x + (area.width - layer.width) / 2, 0.01)
+        fuzzyCompare(layer.y, item.y + area.y + (area.height - layer.height) / 2, 0.01)
+
+        const toggle = findChild(item, "interactiveToggle")
+        const button = findChild(item, "pageButton")
+        compare(toggle.x, item.x + area.x + 16)
+        compare(toggle.y, item.y + area.y + 16)
+        compare(button.x + button.width, item.x + area.x + area.width - 16)
+        compare(button.y, toggle.y)
+
+        const background = findChild(item, "desktopBackground")
+        verify(background !== null)
+        tryCompare(background, "status", Image.Ready)
+        compare(background.x, 0)
+        compare(background.y, 0)
+        compare(background.width, item.width)
+        compare(background.height, item.height)
+        verify(background.paintedWidth >= item.width - 0.01)
+        verify(background.paintedHeight >= item.height - 0.01)
+    }
+    function test_wallpaper_layout(data) {
+        fixture.width = data.width
+        fixture.height = data.height
+        fixture.loader.availableScreenRect = data.area
+
+        for (const page of [0, 1]) {
+            wallpaper.showPage(page)
+            tryCompare(canvas, "visible", true)
+            verifyLayout(wallpaper, data.area)
+        }
+    }
+    function test_screen_geometries_update_independently() {
+        const second = createTemporaryObject(fixtureComponent, testCase, { x: -1130, y: 300, width: 900, height: 1600 })
+        verify(second !== null)
+        tryCompare(second.loader, "status", Loader.Ready)
+        verifyLayout(second.wallpaper, Qt.rect(0, 0, 900, 1600))
+
+        const firstArea = Qt.rect(0, 0, 1200, 650)
+        fixture.loader.availableScreenRect = firstArea
+        verifyLayout(wallpaper, firstArea)
+
+        // The work area and the wallpaper can resize in separate updates.
+        fixture.width = 700
+        fixture.height = 1200
+        verifyLayout(wallpaper, Qt.rect(0, 0, 700, 650))
+        const rotatedArea = Qt.rect(0, 50, 700, 1150)
+        fixture.loader.availableScreenRect = rotatedArea
+        verifyLayout(wallpaper, rotatedArea)
+        verifyLayout(second.wallpaper, Qt.rect(0, 0, 900, 1600))
     }
     function test_hover_and_pin_preserve_focus() {
         const hotspot = firstHotspot()
